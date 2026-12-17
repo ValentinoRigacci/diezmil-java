@@ -1,0 +1,13 @@
+package modelo;
+
+public enum EventoJuego {
+    JUGADOR_UNIDO,
+    JUGADOR_SALIO,
+    PARTIDA_INICIADA,
+    TIRADA_REALIZADA,
+    TURNO_PERDIDO,
+    TURNO_PLANTADO,
+    CAMBIO_TURNO,
+    PARTIDA_FINALIZADA,
+    PUNTOS_PASADOS
+}
