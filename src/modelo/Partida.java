@@ -10,8 +10,8 @@ import java.util.LinkedList;
 import java.util.Queue;
 
 public class Partida extends ObservableRemoto implements IPartida, Serializable {
-    private static final int PUNTAJE_OBJETIVO = 10000;
-    private static final int PUNTAJE_MINIMO_ENTRADA = 750;
+    private static final int PUNTAJE_OBJETIVO = 3000;
+    private static final int PUNTAJE_MINIMO_ENTRADA = 150;
     private static final int MAX_JUGADORES = 8;
 
     private final Cubilete cubilete;
@@ -30,23 +30,28 @@ public class Partida extends ObservableRemoto implements IPartida, Serializable 
         this.cubilete = new Cubilete();
         this.combinaciones = crearCombinacionesPorDefecto();
         this.participaciones = new LinkedList<>();
-        this.rankingHistorico = new ArrayList<>();
+        this.rankingHistorico = Persistencia.cargarJugadores();
         this.ultimosPuntosEvento = 0;
         this.ultimoJugadorEvento = "";
     }
 
     @Override
     public void agregarJugador(String nombreJugador) throws RemoteException {
-        if (turnoActual != null || nombreGanador != null) {
+        if (nombreGanador != null) {
+            throw new IllegalStateException("La partida ya finalizó.");
+        }
+
+        for (Participacion p : participaciones) {
+            if (p.getNombreJugador().equalsIgnoreCase(nombreJugador)) {
+                return;
+            }
+        }
+
+        if (turnoActual != null) {
             throw new IllegalStateException("La partida ya comenzó, no se pueden unir más jugadores.");
         }
         if (participaciones.size() >= MAX_JUGADORES) {
             throw new IllegalStateException("La sala está llena (máximo " + MAX_JUGADORES + " jugadores).");
-        }
-        for (Participacion p : participaciones) {
-            if (p.getNombreJugador().equalsIgnoreCase(nombreJugador)) {
-                throw new IllegalStateException("Ya existe un jugador conectado con ese nombre.");
-            }
         }
 
         Jugador jugador = buscarOCrearJugador(nombreJugador);
@@ -132,9 +137,22 @@ public class Partida extends ObservableRemoto implements IPartida, Serializable 
             turnoActual.registrarVictoriaJugador();
             this.nombreGanador = turnoActual.getNombreJugador();
             this.victoriasGanador = turnoActual.getPartidasGanadasJugador();
-            this.turnoActual = null;
+
+            try {
+                Persistencia.guardarJugadores(rankingHistorico);
+            } catch (IOException e) {
+                System.err.println("Error al guardar jugadores: " + e.getMessage());
+            }
+
             Persistencia.borrarPartidaGuardada();
             notificarObservadores(EventoJuego.PARTIDA_FINALIZADA);
+
+            // Dejar la sala lista para una nueva partida
+            this.turnoActual = null;
+            this.nombreGanador = null;
+            this.victoriasGanador = 0;
+            this.participaciones.clear();
+            this.cubilete.desapartarTodos();
         } else {
             crearSiguienteTurno();
             autoguardar();
@@ -261,5 +279,10 @@ public class Partida extends ObservableRemoto implements IPartida, Serializable 
         int[] victorias = new int[ordenados.size()];
         for (int i = 0; i < ordenados.size(); i++) victorias[i] = ordenados.get(i).getPartidasGanadas();
         return victorias;
+    }
+
+    @Override
+    public int getPuntajeObjetivo() throws RemoteException {
+        return PUNTAJE_OBJETIVO;
     }
 }

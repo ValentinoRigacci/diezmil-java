@@ -22,64 +22,77 @@ public class Controlador implements IControladorRemoto {
     }
 
     @Override
-    public <T extends IObservableRemoto> void setModeloRemoto(T modeloRemoto) {
+    public <T extends IObservableRemoto> void setModeloRemoto(T modeloRemoto) throws RemoteException {
         this.modelo = (IPartida) modeloRemoto;
     }
 
-    public void iniciarConexion() {
-        vista.pedirNombreJugador();
+    public void iniciar() {
+        vista.iniciar();
+        vista.mostrarMenuPrincipal();
     }
 
-    public void procesarEntrada(String texto) {
-        if (nombreJugador == null) {
-            registrarJugador(texto);
-            return;
-        }
+    // Acciones que llama a la Vista
 
-        if (texto.equals("1")) {
-            tirarDados();
-        } else if (texto.equals("2")) {
-            plantarse();
-        } else {
-            vista.mostrarError("Comando inválido. Ingresá 1 (Tirar) o 2 (Plantarse).");
-        }
-    }
-
-    private void registrarJugador(String nombre) {
+    public void unirseAPartida(String nombre) {
         try {
-            this.nombreJugador = nombre;
-            vista.setTituloJugador(nombre);
-
-            if (!modelo.hayTurnoActual() && modelo.getGanador() == null) {
-                modelo.agregarJugador(new Jugador(nombreJugador));
-                vista.mostrarMensaje("Te uniste como " + nombreJugador + ".");
-
-                if (modelo.getParticipaciones().size() >= 2) {
-                    modelo.iniciar();
-                } else {
-                    vista.mostrarMensaje("Esperando a que se conecte otro jugador...");
-                }
-            } else {
-                actualizarMarcador();
-                actualizarVistaDados();
-                actualizarVistaTurno();
-                vista.mostrarMensaje("Conectado a la partida en curso como " + nombreJugador + ".");
+            if (nombre == null || nombre.trim().isEmpty()) {
+                vista.mostrarError("El nombre no puede estar vacío.");
+                return;
             }
-        } catch (RemoteException e) {
-            this.nombreJugador = null;
-            vista.mostrarError("Error de conexión con el servidor: " + e.getMessage());
-        } catch (IllegalStateException e) {
+            this.nombreJugador = nombre.trim();
+            modelo.agregarJugador(this.nombreJugador);
+
+            if (modelo.hayTurnoActual()) {
+                vista.mostrarMensaje("Te reconectaste a la partida.");
+                actualizarEstadoJuego();
+                vista.mostrarDados(modelo.getValoresDados(), modelo.getDadosApartados());
+            } else {
+                vista.mostrarSalaEspera(modelo.getNombresJugadores());
+            }
+        } catch (IllegalStateException | RemoteException e) {
             this.nombreJugador = null;
             vista.mostrarError(e.getMessage());
         }
     }
 
+    public void cancelarEspera() {
+        try {
+            if (nombreJugador != null && modelo != null && !modelo.hayTurnoActual()) {
+                modelo.quitarJugador(nombreJugador);
+                nombreJugador = null;
+            }
+            vista.mostrarMenuPrincipal();
+        } catch (IllegalStateException | RemoteException e) {
+            vista.mostrarError(e.getMessage());
+        }
+    }
+
+    public void solicitarRanking() {
+        try {
+            vista.mostrarRanking(modelo.getRankingNombres(), modelo.getRankingVictorias());
+        } catch (RemoteException e) {
+            vista.mostrarError("Error de conexión al obtener el ranking: " + e.getMessage());
+        }
+    }
+
+    public void solicitarReglas() {
+        vista.mostrarReglas();
+    }
+
+    public void iniciarPartida() {
+        try {
+            modelo.iniciar();
+        } catch (IllegalStateException | RemoteException e) {
+            vista.mostrarError(e.getMessage());
+        }
+    }
+
+    // --- Acciones que llama la Vista (En partida) ---
+
     public void tirarDados() {
         try {
             modelo.tirar(nombreJugador);
-        } catch (RemoteException e) {
-            vista.mostrarError("Error de red al tirar: " + e.getMessage());
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | RemoteException e) {
             vista.mostrarError(e.getMessage());
         }
     }
@@ -87,93 +100,92 @@ public class Controlador implements IControladorRemoto {
     public void plantarse() {
         try {
             modelo.plantarse(nombreJugador);
-        } catch (RemoteException e) {
-            vista.mostrarError("Error de red al plantarse: " + e.getMessage());
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | RemoteException e) {
             vista.mostrarError(e.getMessage());
         }
     }
 
+    public String getNombreJugador() {
+        return nombreJugador;
+    }
+
+    // --- Notificaciones que llegan desde el Servidor (RMI) ---
+
     @Override
-    public void actualizar(IObservableRemoto modeloRemoto, Object eventoObj) throws RemoteException {
-        if (!(eventoObj instanceof EventoJuego evento)) return;
+    public void actualizar(IObservableRemoto observable, Object evento) throws RemoteException {
+        if (!(evento instanceof EventoJuego)) return;
+        EventoJuego ev = (EventoJuego) evento;
 
-        switch (evento) {
-            case PARTIDA_INICIADA, CAMBIO_TURNO:
-                actualizarMarcador();
-                actualizarVistaTurno();
-                break;
-
-            case TIRADA_REALIZADA:
-                actualizarVistaDados();
-                actualizarVistaTurno();
-                break;
-
-            case TURNO_PERDIDO:
-                actualizarVistaDados();
-                vista.mostrarMensaje("Sacaste cero!! Perdiste los puntos acumulados de este turno.");
-                break;
-
-            case TURNO_PLANTADO:
-                if (modelo.hayTurnoActual()) {
-                    vista.mostrarMensaje(
-                            modelo.getNombreJugActual()+" se plantó y aseguró " + modelo.getPuntosDelTurno() + " pts.");
+        switch (ev) {
+            case JUGADOR_UNIDO:
+                if (nombreJugador != null && !modelo.hayTurnoActual()) {
+                    vista.mostrarMensaje(modelo.getUltimoJugadorEvento() + " se unió a la sala.");
+                    vista.mostrarSalaEspera(modelo.getNombresJugadores());
                 }
                 break;
 
+            case JUGADOR_SALIO:
+                if (nombreJugador != null && !modelo.hayTurnoActual()) {
+                    vista.mostrarMensaje(modelo.getUltimoJugadorEvento() + " salió de la sala.");
+                    vista.mostrarSalaEspera(modelo.getNombresJugadores());
+                }
+                break;
+
+            case PARTIDA_INICIADA:
+                vista.mostrarMensaje("¡La partida comenzó!");
+                actualizarEstadoJuego();
+                break;
+
+            case TIRADA_REALIZADA:
+                vista.mostrarDados(modelo.getValoresDados(), modelo.getDadosApartados());
+                actualizarTurnoActual();
+                break;
+
+            case TURNO_PLANTADO:
+                vista.mostrarMensaje(
+                        modelo.getUltimoJugadorEvento() + " se plantó y aseguró " + modelo.getUltimosPuntosEvento() + " pts."
+                );
+                break;
+
+            case TURNO_PERDIDO:
+                vista.mostrarDados(modelo.getValoresDados(), modelo.getDadosApartados());
+                vista.mostrarMensaje(
+                        modelo.getUltimoJugadorEvento() + " sacó cero y perdió los puntos del turno."
+                );
+                break;
+
             case PUNTOS_PASADOS:
-                actualizarVistaDados();
-                vista.mostrarMensaje("Te pasaste de " + modelo.getPuntajeObjetivo() + " puntos.");
+                vista.mostrarDados(modelo.getValoresDados(), modelo.getDadosApartados());
+                vista.mostrarMensaje(
+                        modelo.getUltimoJugadorEvento() + " se pasó de 10.000 puntos y perdió el turno."
+                );
+                break;
+
+            case CAMBIO_TURNO:
+                actualizarEstadoJuego();
                 break;
 
             case PARTIDA_FINALIZADA:
-                actualizarMarcador();
-                Participacion ganador = modelo.getGanador();
+                vista.mostrarTablaPosiciones(modelo.getNombresJugadores(), modelo.getPuntajesJugadores());
                 vista.mostrarGanador(
-                        ganador.getNombreJug(),
-                        ganador.getPartidasGanadasJug()
+                        modelo.getNombreGanador(),
+                        modelo.getPartidasGanadasGanador(),
+                        modelo.getPuntajeObjetivo()
                 );
                 break;
         }
     }
 
-    private void actualizarMarcador() throws RemoteException {
-        ArrayList<Participacion> lista = modelo.getParticipaciones();
-        String[] nombres = new String[lista.size()];
-        int[] puntajes = new int[lista.size()];
-
-        for (int i = 0; i < lista.size(); i++) {
-            nombres[i] = lista.get(i).getJugador().getNombre();
-            puntajes[i] = lista.get(i).getPuntosTotales();
-        }
-        vista.mostrarTablaPosiciones(nombres, puntajes);
-    }
-
-    private void actualizarVistaTurno() throws RemoteException {
-        if (!modelo.hayTurnoActual()) return;
-
-        String nombreActivo = modelo.getNombreJugActual();
-
-        vista.mostrarEstadoTurno(
-                modelo.getNombreJugActual(),
-                modelo.getPuntosTotalesJugActual(),
-                modelo.getPuntosDelTurno()
-        );
-
-        if (!nombreActivo.equalsIgnoreCase(nombreJugador)) {
-            vista.mostrarMensaje("Esperando la jugada de " + nombreActivo + "...");
+    private void actualizarEstadoJuego() throws RemoteException {
+        vista.mostrarTablaPosiciones(modelo.getNombresJugadores(), modelo.getPuntajesJugadores());
+        if (modelo.hayTurnoActual()) {
+            actualizarTurnoActual();
         }
     }
 
-    private void actualizarVistaDados() throws RemoteException {
-        ArrayList<Dado> dados = modelo.getDados();
-        int[] valores = new int[dados.size()];
-        boolean[] apartados = new boolean[dados.size()];
-
-        for (int i = 0; i < dados.size(); i++) {
-            valores[i] = dados.get(i).getValor();
-            apartados[i] = dados.get(i).isApartado();
-        }
-        vista.mostrarDados(valores, apartados);
+    private void actualizarTurnoActual() throws RemoteException {
+        String actual = modelo.getNombreJugActual();
+        boolean esMiTurno = nombreJugador != null && actual.equalsIgnoreCase(nombreJugador);
+        vista.mostrarTurno(actual, modelo.getPuntosTotalesJugActual(), modelo.getPuntosDelTurno(), esMiTurno);
     }
 }

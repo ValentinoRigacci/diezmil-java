@@ -37,4 +37,6 @@ public interface IPartida extends IObservableRemoto {
     // para el Ranking
     String[] getRankingNombres() throws RemoteException;
     int[] getRankingVictorias() throws RemoteException;
+
+    int getPuntajeObjetivo() throws RemoteException;
 }
