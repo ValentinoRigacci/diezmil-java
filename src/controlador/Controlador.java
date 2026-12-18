@@ -132,7 +132,7 @@ public class Controlador implements IControladorRemoto {
                 break;
 
             case PARTIDA_INICIADA:
-                vista.mostrarMensaje("¡La partida comenzó!");
+                vista.mostrarMensaje("La partida comenzó!!");
                 actualizarEstadoJuego();
                 break;
 
