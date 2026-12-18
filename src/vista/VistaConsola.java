@@ -48,7 +48,7 @@ public class VistaConsola implements Vista {
             );
 
             campoEntrada = new TextField();
-            campoEntrada.setPromptText("Escribí un comando y presioná Enter...");
+            campoEntrada.setPromptText("Escribir comando aquí...");
             campoEntrada.setStyle(
                     "-fx-background-color: #181818;" +
                             "-fx-text-fill: #90ee90;" +
@@ -93,7 +93,7 @@ public class VistaConsola implements Vista {
         });
     }
 
-    // --- Implementación de la interfaz Vista ---
+    // Implementacion de la interface Vista
 
     @Override
     public void mostrarMenuPrincipal() {
@@ -112,7 +112,7 @@ public class VistaConsola implements Vista {
             escribir("  3. Ver Reglas");
             escribir("  4. Salir");
             escribir("----------------------------------------");
-            escribir("Escribí una opción (1-4):");
+            escribir("Seleccionar una opción:");
 
             configurarEntrada(input -> {
                 String cmd = input.toLowerCase();
@@ -137,7 +137,7 @@ public class VistaConsola implements Vista {
 
     private void pedirNombre() {
         escribir("\n--- UNIRSE A LA PARTIDA ---");
-        escribir("Ingresá tu nombre (o escribí 'volver' para cancelar):");
+        escribir("Ingresá tu nombre (o 'volver' para cancelar):");
 
         configurarEntrada(input -> {
             if (input.equalsIgnoreCase("volver")) {
@@ -177,7 +177,7 @@ public class VistaConsola implements Vista {
                 } else if (cmd.equals("salir") || cmd.equals("2")) {
                     controlador.cancelarEspera();
                 } else {
-                    escribir("[!] Comando inválido. Usá: iniciar | salir");
+                    escribir("[!] Comando invalido. Usa: iniciar | salir");
                 }
             });
         });
@@ -190,11 +190,11 @@ public class VistaConsola implements Vista {
 
             escribir("\n--- TOP 5 HISTÓRICO ---");
             if (nombres == null || nombres.length == 0) {
-                escribir("  Todavía no hay victorias registradas.");
+                escribir("  Todavia no hay victorias registradas.");
             } else {
                 int limite = Math.min(5, nombres.length);
                 for (int i = 0; i < limite; i++) {
-                    escribir("  " + (i + 1) + ". " + nombres[i] + " - " + victorias[i] + " victoria(s)");
+                    escribir("  " + (i + 1) + ". " + nombres[i] + " - " + victorias[i] + " victorias");
                 }
             }
             configurarEntradaVolver();
@@ -209,9 +209,9 @@ public class VistaConsola implements Vista {
             escribir("\n--- REGLAS DEL 10.000 ---");
             escribir("  * Se tiran 5 dados buscando sumar puntos.");
             escribir("  * Cada 1 vale 100 pts y cada 5 vale 50 pts.");
-            escribir("  * Tres 1 valen 1000 pts; tres iguales de 2..6 valen valor x 100.");
-            escribir("  * Necesitás al menos 750 pts en un turno para entrar.");
-            escribir("  * Si sacás 0 en una tirada, perdés lo acumulado en el turno.");
+            escribir("  * Tres 1 valen 1000 pts; tres iguales de 2,3,4,5 o 6 valen ese valor x 100.");
+            escribir("  * Necesitás al menos 750 pts en un turno para poder empezar a plantarte.");
+            escribir("  * Si sacás 0 en una tirada, perdes lo acumulado en el turno.");
             escribir("  * Gana quien llegue exactamente al puntaje objetivo.");
             configurarEntradaVolver();
         });
@@ -232,7 +232,7 @@ public class VistaConsola implements Vista {
             if (esMiTurno) {
                 escribir(">> ¡ES TU TURNO! Comandos: tirar | plantarse | menu");
             } else {
-                escribir("Esperando jugada de " + this.nombreTurnoActual + "... (escribí 'menu' para ver opciones)");
+                escribir("Esperando jugada de " + this.nombreTurnoActual + "... ('menu' para ver opciones)");
             }
 
             configurarEntradaEnPartida();
@@ -251,7 +251,6 @@ public class VistaConsola implements Vista {
                     sb.append("[").append(valores[i]).append("] ");
                 }
             }
-            sb.append("  (* = apartado)");
             escribir(sb.toString());
         });
     }
@@ -287,7 +286,7 @@ public class VistaConsola implements Vista {
     public void mostrarMensaje(String mensaje) {
         Platform.runLater(() -> {
             if (areaSalida == null || mensaje == null) return;
-            escribir("[INFO] " + mensaje);
+            escribir("[!] " + mensaje);
         });
     }
 
@@ -295,18 +294,18 @@ public class VistaConsola implements Vista {
     public void mostrarError(String error) {
         Platform.runLater(() -> {
             if (areaSalida == null || error == null) return;
-            escribir("[ERROR] " + error);
+            escribir("[!] " + error);
         });
     }
 
-    // --- Configuración dinámica de la entrada ---
+    // Configuración entrada
 
     private void configurarEntrada(Consumer<String> accion) {
         campoEntrada.setOnAction(e -> {
-            String raw = campoEntrada.getText();
+            String entradaTexto = campoEntrada.getText();
             campoEntrada.clear();
-            if (raw == null) return;
-            String input = raw.trim();
+            if (entradaTexto == null) return;
+            String input = entradaTexto.trim();
             if (input.isEmpty()) return;
             escribir("> " + input);
             accion.accept(input);

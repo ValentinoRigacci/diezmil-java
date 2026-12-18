@@ -10,8 +10,8 @@ import java.util.LinkedList;
 import java.util.Queue;
 
 public class Partida extends ObservableRemoto implements IPartida, Serializable {
-    private static final int PUNTAJE_OBJETIVO = 3000;
-    private static final int PUNTAJE_MINIMO_ENTRADA = 150;
+    private static final int PUNTAJE_OBJETIVO = 10000;
+    private static final int PUNTAJE_MINIMO_ENTRADA = 750;
     private static final int MAX_JUGADORES = 8;
 
     private final Cubilete cubilete;

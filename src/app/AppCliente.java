@@ -42,7 +42,7 @@ public class AppCliente extends Application {
 
         ComboBox<String> cmbVista = new ComboBox<>();
         cmbVista.getItems().addAll("Vista Consola", "Vista Gráfica");
-        cmbVista.setValue("Vista Consola");
+        cmbVista.setValue("Vista Gráfica");
         cmbVista.setMaxWidth(Double.MAX_VALUE);
 
         Button btnConectar = new Button("Conectar");

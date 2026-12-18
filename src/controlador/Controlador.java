@@ -31,7 +31,7 @@ public class Controlador implements IControladorRemoto {
         vista.mostrarMenuPrincipal();
     }
 
-    // Acciones que llama a la Vista
+    // Acciones que llama la Vista pre-arranque
 
     public void unirseAPartida(String nombre) {
         try {
@@ -87,7 +87,7 @@ public class Controlador implements IControladorRemoto {
         }
     }
 
-    // --- Acciones que llama la Vista (En partida) ---
+    //Acciones que llama la Vista en partida
 
     public void tirarDados() {
         try {
@@ -109,7 +109,7 @@ public class Controlador implements IControladorRemoto {
         return nombreJugador;
     }
 
-    // --- Notificaciones que llegan desde el Servidor (RMI) ---
+    // notificaciones que llegan desde el Servidor
 
     @Override
     public void actualizar(IObservableRemoto observable, Object evento) throws RemoteException {
@@ -187,5 +187,14 @@ public class Controlador implements IControladorRemoto {
         String actual = modelo.getNombreJugActual();
         boolean esMiTurno = nombreJugador != null && actual.equalsIgnoreCase(nombreJugador);
         vista.mostrarTurno(actual, modelo.getPuntosTotalesJugActual(), modelo.getPuntosDelTurno(), esMiTurno);
+    }
+
+    public void desconectar() {
+        if (modelo != null) {
+            try {
+                modelo.removerObservador(this);
+            } catch (RemoteException e) {
+            }
+        }
     }
 }

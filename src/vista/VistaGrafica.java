@@ -54,7 +54,7 @@ public class VistaGrafica implements Vista {
     private Button btnPlantarse;
     private VBox panelPuntajes;
 
-    // Estado auxiliar para sincronizar la UI y evitar solapamientos
+    // Con valores para el constructor
     private final Random random = new Random();
     private Timeline animacionDados;
     private PauseTransition pausaCambioTurno;
@@ -63,8 +63,11 @@ public class VistaGrafica implements Vista {
     private boolean tirando = false;
     private boolean partidaEnCurso = false;
     private boolean mostrarAvisoAntesDeTurno = false;
+
+    // Para sincronizar el cambiar de los dados con la informacion mostrada
     private Runnable cambioTurnoPendiente = null;
     private String mensajePendiente = null;
+    // Capa superpuesta que se usa para "tapar" el fondo -> menu, ranking, reglas, ganador
     private StackPane overlayGanador;
 
     @Override
@@ -93,7 +96,11 @@ public class VistaGrafica implements Vista {
             Scene scene = new Scene(root, 1200, 800);
             stage.setTitle("Juego 10mil");
             stage.setScene(scene);
-            stage.setOnCloseRequest(e -> System.exit(0));
+            stage.setOnCloseRequest(e -> {
+                controlador.desconectar();
+                Platform.exit();
+                System.exit(0);
+            });
             stage.show();
         });
     }
@@ -358,7 +365,7 @@ public class VistaGrafica implements Vista {
 
                 if (mostrarAvisoAntesDeTurno) {
                     mostrarAvisoAntesDeTurno = false;
-                    pausaCambioTurno = new PauseTransition(Duration.seconds(1.2));
+                    pausaCambioTurno = new PauseTransition(Duration.seconds(0.8));
                     pausaCambioTurno.setOnFinished(e2 -> finalizarCicloTiro());
                     pausaCambioTurno.play();
                 } else {
@@ -534,7 +541,7 @@ public class VistaGrafica implements Vista {
         lblPrompt.setStyle("-fx-text-fill: white; -fx-font-size: 18px;");
 
         TextField txtNombre = new TextField();
-        txtNombre.setPromptText("Ej: Valentino");
+        txtNombre.setPromptText("Ej: Messi");
         txtNombre.setMaxWidth(280);
         txtNombre.setStyle("-fx-font-size: 18px; -fx-padding: 8;");
 
@@ -613,8 +620,8 @@ public class VistaGrafica implements Vista {
         Label texto = new Label(
                 "• Se tiran 5 dados buscando sumar puntos.\n" +
                         "• Cada 1 vale 100 pts y cada 5 vale 50 pts.\n" +
-                        "• Tres 1 valen 1000 pts; tres iguales de 2..6 valen valor × 100.\n" +
-                        "• Necesitás al menos 750 pts en un turno para entrar.\n" +
+                        "• Tres 1 valen 1000 pts; tres iguales de 2,3,4,5 o 6 valen ese valor × 100.\n" +
+                        "• Necesitás al menos 750 pts en un turno para poder empezar a plantarte.\n" +
                         "• Si sacás cero puntos en una tirada, perdés lo acumulado del turno.\n" +
                         "• Gana quien llegue exactamente al puntaje objetivo."
         );
