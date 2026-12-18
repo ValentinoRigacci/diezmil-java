@@ -20,7 +20,7 @@ public class CombinacionTrio extends Combinacion {
             }
         }
 
-        // Si hay 3 dados iguales, aparta exactamente 3 y suma el puntaje
+        // Si hay 3 dados iguales, aparta esos 3 y suma el puntaje
         if (coincidentes.size() >= 3) {
             for (int i = 0; i < 3; i++) {
                 coincidentes.get(i).apartar();
